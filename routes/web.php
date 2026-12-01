@@ -33,6 +33,9 @@ Route::middleware('auth')->group(function () {
         return view('admin.dashboard', [
             'clientCount' => User::where('role', User::ROLE_CLIENT)->count(),
             'websiteCount' => \App\Models\Website::count(),
+            'demoCount' => \App\Models\Website::where('data_source', 'demo')->count(),
+            'verifiedCount' => \App\Models\GoogleConnection::where('connection_status', 'connected')->count(),
+            'recentWebsites' => \App\Models\Website::with('user')->latest('id')->limit(10)->get(),
         ]);
     })->middleware('role:admin')->name('admin.dashboard');
 
