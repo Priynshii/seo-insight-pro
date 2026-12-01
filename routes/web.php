@@ -44,5 +44,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('websites/{website}/google', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'save'])->name('google.save');
     Route::post('websites/{website}/google/test', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'test'])
         ->middleware('throttle:10,1')->name('google.test');
+    Route::post('websites/{website}/google/sync', \App\Http\Controllers\Admin\SyncController::class)->name('google.sync');
     Route::resource('websites', WebsiteController::class)->except(['show', 'destroy']);
 });

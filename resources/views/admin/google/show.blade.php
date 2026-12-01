@@ -62,9 +62,10 @@
                 @else
                     <div class="alert alert-warning mb-0">{{ $keyError }}</div>
                 @endif
-                <p class="text-secondary mt-3 mb-0">Access is read-only. Data import is not part of this screen yet.</p>
+                <p class="text-secondary mt-3 mb-0">Access is read-only.</p>
             </div>
         </div>
     </div>
 </div>
+@include('admin.google.sync')
 @endsection
