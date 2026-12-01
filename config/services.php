@@ -2,6 +2,11 @@
 
 return [
 
+    // Key file Git ke bahar rehti hai
+    'search_console' => [
+        'key_path' => env('GOOGLE_SERVICE_ACCOUNT_JSON', storage_path('app/private/google/service-account.json')),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

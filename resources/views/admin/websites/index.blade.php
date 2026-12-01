@@ -28,7 +28,10 @@
                             @endif
                         </td>
                         <td>{{ ucfirst($website->status) }}</td>
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
+                            @unless ($website->isDemo())
+                                <a href="{{ route('admin.google.show', $website) }}" class="btn btn-sm btn-outline-primary">Google</a>
+                            @endunless
                             <a href="{{ route('admin.websites.edit', $website) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                         </td>
                     </tr>

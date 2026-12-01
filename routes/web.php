@@ -40,5 +40,9 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('clients', ClientController::class)->except(['show', 'destroy']);
+    Route::get('websites/{website}/google', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'show'])->name('google.show');
+    Route::post('websites/{website}/google', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'save'])->name('google.save');
+    Route::post('websites/{website}/google/test', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'test'])
+        ->middleware('throttle:10,1')->name('google.test');
     Route::resource('websites', WebsiteController::class)->except(['show', 'destroy']);
 });
