@@ -52,7 +52,12 @@ class AnalyticsController extends Controller
             $chart['impressions'][] = $row['impressions'] ?? null;
         }
 
+        $changes = Summary::changes($current, $previous);
+        $insights = (new \App\Services\Insights\InsightEngine)->build($website->isDemo(), $current, $previous,
+            $changes, $provider->topQueries($website, $from, $to, 1000)->all());
+
         return view('analytics.show', [
+            'insights' => $insights,
             'websites' => $websites,
             'website' => $website,
             'range' => $range,
@@ -63,7 +68,7 @@ class AnalyticsController extends Controller
             'previousTo' => $previousTo,
             'current' => $current,
             'previous' => $previous,
-            'changes' => Summary::changes($current, $previous),
+            'changes' => $changes,
             'chart' => $chart,
             'queries' => $provider->topQueries($website, $from, $to),
             'pages' => $provider->topPages($website, $from, $to),

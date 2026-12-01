@@ -93,7 +93,7 @@ class DemoDataProvider implements DataProvider
         }
 
         return collect($items)->map(function (float $share, string $name) use ($website, $days, $prefix) {
-            $clicks = (int) floor($days->sum("clicks") * $share);
+            $clicks = (int) floor($days->sum("clicks") * $share * (0.5 + 0.6 * $this->noise("$website->id|$name|ctr")));
             $impressions = (int) floor($days->sum("impressions") * $share);
 
             return [
