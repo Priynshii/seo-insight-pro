@@ -93,8 +93,8 @@ class DemoDataProvider implements DataProvider
         }
 
         return collect($items)->map(function (float $share, string $name) use ($website, $days, $prefix) {
-            $clicks = (int) $days->sum(fn ($day) => floor($day['clicks'] * $share));
-            $impressions = (int) $days->sum(fn ($day) => floor($day['impressions'] * $share));
+            $clicks = (int) floor($days->sum("clicks") * $share);
+            $impressions = (int) floor($days->sum("impressions") * $share);
 
             return [
                 'label' => $prefix.$name,
