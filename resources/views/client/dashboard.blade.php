@@ -12,6 +12,7 @@
                 <div class="fw-semibold">{{ $website->name }}</div>
                 <div class="text-secondary small">{{ $website->url }}</div>
             </div>
+            <a class="btn btn-sm btn-primary ms-auto" href="{{ route('analytics', ['website' => $website->id]) }}">View analytics</a>
             @if ($website->isDemo())
                 <span class="badge text-bg-warning">SIMULATED DATA</span>
             @else
