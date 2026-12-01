@@ -29,13 +29,24 @@ Route::middleware('auth')->group(function () {
         return redirect()->route($request->user()->isAdmin() ? 'admin.dashboard' : 'client.dashboard');
     })->name('dashboard');
 
-    Route::get('/admin/dashboard', function () {
+    Route::get('/admin/dashboard', function (Request $request) {
+        $input = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $search = trim((string) ($input['q'] ?? ''));
+        // % aur _ ko normal text maano
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
         return view('admin.dashboard', [
             'clientCount' => User::where('role', User::ROLE_CLIENT)->count(),
             'websiteCount' => \App\Models\Website::count(),
             'demoCount' => \App\Models\Website::where('data_source', 'demo')->count(),
             'verifiedCount' => \App\Models\GoogleConnection::where('connection_status', 'connected')->count(),
-            'recentWebsites' => \App\Models\Website::with('user')->latest('id')->limit(10)->get(),
+            'search' => $search,
+            'recentWebsites' => \App\Models\Website::with('user')
+                ->when($search !== '', fn ($query) => $query->where(fn ($group) => $group
+                    ->where('name', 'ilike', $like)
+                    ->orWhere('url', 'ilike', $like)
+                    ->orWhereHas('user', fn ($user) => $user->where('name', 'ilike', $like))))
+                ->latest('id')->limit($search !== '' ? 50 : 10)->get(),
         ]);
     })->middleware('role:admin')->name('admin.dashboard');
 

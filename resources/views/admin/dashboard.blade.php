@@ -35,9 +35,20 @@
     @endforeach
 </div>
 
+<form method="GET" action="{{ route('admin.dashboard') }}" class="card panel mb-3" role="search">
+    <div class="card-body d-flex flex-wrap gap-2">
+        <input type="search" name="q" value="{{ $search }}" maxlength="100" class="form-control flex-grow-1 w-auto"
+               placeholder="Search by website name, URL or client name" aria-label="Search websites">
+        <button class="btn btn-primary">Search</button>
+        @if ($search !== '')
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary">Clear</a>
+        @endif
+    </div>
+</form>
+
 <div class="card panel">
     <div class="card-body pb-0 d-flex justify-content-between align-items-center">
-        <h2 class="h6 fw-semibold">Recently added websites</h2>
+        <h2 class="h6 fw-semibold">{{ $search === '' ? 'Recently added websites' : 'Search results (up to 50)' }}</h2>
         <a href="{{ route('admin.websites.index') }}" class="small">View all</a>
     </div>
     <div class="table-responsive">
@@ -64,7 +75,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-secondary py-4">No websites yet.</td></tr>
+                    <tr><td colspan="5" class="text-center text-secondary py-4">{{ $search === '' ? 'No websites yet.' : 'No matching websites found.' }}</td></tr>
                 @endforelse
             </tbody>
         </table>
