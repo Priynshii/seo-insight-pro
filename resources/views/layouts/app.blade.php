@@ -25,6 +25,16 @@
     @endauth
 
     <main class="container py-4">
+        @auth
+            @if (auth()->user()->isAdmin())
+                @include('partials.admin-nav')
+            @endif
+        @endauth
+
+        @if (session('success'))
+            <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
+
         @yield('content')
     </main>
 </body>

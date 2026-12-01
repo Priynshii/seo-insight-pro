@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\WebsiteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -32,4 +34,9 @@ Route::middleware('auth')->group(function () {
             'websites' => $request->user()->websites()->orderBy('name')->get(),
         ]);
     })->middleware('role:client')->name('client.dashboard');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::resource('clients', ClientController::class)->except(['show', 'destroy']);
+    Route::resource('websites', WebsiteController::class)->except(['show', 'destroy']);
 });
