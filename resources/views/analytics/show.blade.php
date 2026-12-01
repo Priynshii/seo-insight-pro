@@ -67,6 +67,13 @@
     </div>
 @endif
 
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <span class="small text-secondary">Export CSV:</span>
+    @foreach (['daily' => 'Daily totals', 'queries' => 'Queries', 'pages' => 'Pages'] as $type => $text)
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('analytics.export', ['type' => $type, 'website' => $website->id, 'range' => 'custom', 'from' => $from->toDateString(), 'to' => $to->toDateString()]) }}">{{ $text }}</a>
+    @endforeach
+</div>
+
 <div class="row g-3 mb-3">
     @foreach ([
         'clicks' => ['Total clicks', $current['clicks'] === null ? '—' : number_format($current['clicks']), '%'],

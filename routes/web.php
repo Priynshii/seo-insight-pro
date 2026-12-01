@@ -17,6 +17,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/analytics', \App\Http\Controllers\AnalyticsController::class)->name('analytics');
 
+    Route::get('/analytics/export', \App\Http\Controllers\ExportController::class)
+        ->middleware('throttle:30,1')->name('analytics.export');
+
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', function (Request $request) {

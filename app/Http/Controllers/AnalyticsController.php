@@ -4,25 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Website;
 use App\Services\Analytics\DataProviderFactory;
+use App\Services\Analytics\ReportFilters;
 use App\Services\Analytics\Summary;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AnalyticsController extends Controller
 {
-    private const MAX_DAYS = 486;
-
     public function __invoke(Request $request, DataProviderFactory $factory): View
     {
-        $input = $request->validate([
-            'website' => ['nullable', 'integer', 'min:1'],
-            'range' => ['nullable', 'in:7,28,90,custom'],
-            'from' => ['nullable', 'required_if:range,custom', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'required_if:range,custom', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:today'],
-        ]);
+        $input = $request->validate(ReportFilters::rules());
 
         $user = $request->user();
 
@@ -38,21 +31,8 @@ class AnalyticsController extends Controller
         Gate::authorize('view', $website);
 
         $provider = $factory->for($website);
-        $range = $input['range'] ?? '28';
-
-        if ($range === 'custom') {
-            $from = CarbonImmutable::parse($input['from']);
-            $to = CarbonImmutable::parse($input['to']);
-        } else {
-            $to = $provider->latestDate($website) ?? CarbonImmutable::today()->subDay();
-            $from = $to->subDays((int) $range - 1);
-        }
-
+        [$range, $from, $to] = ReportFilters::period($request, $provider, $website);
         $length = (int) $from->diffInDays($to) + 1;
-
-        if ($length > self::MAX_DAYS) {
-            throw ValidationException::withMessages(['from' => 'Choose a range of '.self::MAX_DAYS.' days or less.']);
-        }
 
         $previousTo = $from->subDay();
         $previousFrom = $previousTo->subDays($length - 1);
