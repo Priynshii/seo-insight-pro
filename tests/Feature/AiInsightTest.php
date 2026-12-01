@@ -30,12 +30,9 @@ class AiInsightTest extends TestCase
         return $owner->websites()->create(['name' => 'S', 'url' => 'https://s.example/', 'data_source' => $source]);
     }
 
-    private function reply(string $summary): array
+    private function reply(string $first): array
     {
-        return ['message' => ['content' => json_encode([
-            'summary' => $summary,
-            'suggestions' => ['Improve page titles.', 'Add internal links.'],
-        ])]];
+        return ['message' => ['content' => json_encode(['suggestions' => [$first, 'Add internal links.']])]];
     }
 
     private function generate(Website $website)
@@ -43,39 +40,41 @@ class AiInsightTest extends TestCase
         return $this->post('/analytics/ai', ['website' => $website->id, 'range' => '28']);
     }
 
-    public function test_owner_sees_labelled_ai_answer(): void
+    public function test_owner_sees_labelled_ai_suggestions_and_no_numbers_are_sent(): void
     {
         $client = User::factory()->create();
-        Http::fake(['127.0.0.1:11434/*' => Http::response($this->reply('Traffic needs a closer look.'))]);
+        Http::fake(['127.0.0.1:11434/*' => Http::response($this->reply('Rewrite weak page titles.'))]);
 
         $this->actingAs($client)->followingRedirects();
         $this->generate($this->site($client))->assertOk()
-            ->assertSee('Traffic needs a closer look.')->assertSee('AI-generated')->assertSee('Based on SIMULATED DATA');
+            ->assertSee('Rewrite weak page titles.')->assertSee('AI-generated')->assertSee('Based on SIMULATED DATA');
 
         Http::assertSent(fn ($r) => $r['model'] === 'llama3.2:3b' && $r['stream'] === false
-            && str_contains($r['messages'][1]['content'], 'FACTS'));
+            && str_starts_with($r['messages'][1]['content'], 'TOPICS:')
+            && ! str_contains($r['messages'][1]['content'], '%'));
     }
 
-    public function test_invented_number_is_rejected_after_two_attempts(): void
+    public function test_bad_answer_is_rejected_after_three_attempts(): void
     {
         $client = User::factory()->create();
-        Http::fake(['127.0.0.1:11434/*' => Http::response($this->reply('Clicks reached 987654321.'))]);
+        Http::fake(['127.0.0.1:11434/*' => Http::response($this->reply('CTR has decreased by 22.9%.'))]);
 
         $this->actingAs($client);
         $this->generate($this->site($client))->assertSessionHas('ai_error')->assertSessionMissing('ai');
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
     }
 
-    public function test_number_check_accepts_only_numbers_from_facts(): void
+    public function test_numbers_claims_and_links_are_rejected(): void
     {
-        $facts = '- 1,200 clicks. Overall CTR: 2.50%.';
-        $answer = fn (string $summary) => AiInsightWriter::parse($this->reply($summary)['message']['content'], $facts);
+        $check = fn (string $text) => AiInsightWriter::parse($this->reply($text)['message']['content'], ['seo tips 2026']);
 
-        $this->assertNotNull($answer('There were 1200 clicks with CTR 2.5%.'));
-        $this->assertNull($answer('There were 1,300 clicks.'));
-        $this->assertNull($answer('See https://example.com for help.'));
-        $this->assertNull(AiInsightWriter::parse('not json', $facts));
+        $this->assertNotNull($check('Improve the title of the page for "seo tips 2026".'));
+        $this->assertNull($check('Add 5 links.'));
+        $this->assertNull($check('Your CTR decreased, so rewrite titles.'));
+        $this->assertNull($check('Your average position is better now.'));
+        $this->assertNull($check('Read https://example.com first.'));
+        $this->assertNull(AiInsightWriter::parse('not json'));
     }
 
     public function test_other_client_cannot_send_data_to_ai(): void

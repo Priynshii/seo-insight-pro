@@ -51,10 +51,10 @@ class AiInsightController extends Controller
         );
 
         // CPU par AI ko time lag sakta hai
-        set_time_limit(330);
+        set_time_limit(480);
 
         try {
-            return $back->with('ai', $writer->write(AiInsightWriter::facts($current, $insights, $queries)));
+            return $back->with('ai', $writer->write($insights));
         } catch (AiInsightException $e) {
             return $back->with('ai_error', $e->getMessage());
         }

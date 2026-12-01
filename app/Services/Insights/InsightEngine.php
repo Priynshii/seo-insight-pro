@@ -59,6 +59,7 @@ class InsightEngine
 
         if ($lowCtr) {
             $suggestions[] = [
+                'type' => 'low_ctr', 'queries' => array_column($lowCtr, 'label'),
                 'title' => 'Review titles and descriptions for low-CTR queries',
                 'detail' => $this->describe($lowCtr).sprintf(' Overall CTR is %.2f%%. Check that the page title and meta description match what the searcher wants.', $current['ctr'] * 100),
             ];
@@ -71,6 +72,7 @@ class InsightEngine
 
         if ($near) {
             $suggestions[] = [
+                'type' => 'near_page_one', 'queries' => array_column($near, 'label'),
                 'title' => 'Strengthen content for queries ranking between positions 8 and 20',
                 'detail' => $this->describe($near).' Improve the matching pages and add relevant internal links to them.',
             ];
@@ -78,6 +80,7 @@ class InsightEngine
 
         if ($comparable && $changes['clicks'] !== null && $changes['clicks'] <= -self::BIG_CHANGE) {
             $suggestions[] = [
+                'type' => 'click_drop',
                 'title' => 'Investigate the drop in clicks',
                 'detail' => 'Compare top pages and queries between the two periods, and check whether any important page changed or stopped loading.',
             ];
@@ -86,6 +89,7 @@ class InsightEngine
         // Kam se kam 2 suggestions; general tip saaf label ke saath
         if (count($suggestions) < 2) {
             $suggestions[] = [
+                'type' => 'general',
                 'title' => 'General tip (not based on a detected issue)',
                 'detail' => 'Check that important pages have unique, descriptive titles and are linked from other pages on the site.',
             ];
