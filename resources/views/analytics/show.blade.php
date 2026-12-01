@@ -5,21 +5,36 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
     <div>
-        <h1 class="h4 mb-1">{{ $website->name }}</h1>
-        <div class="text-secondary small text-break">{{ $website->url }}</div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="h4 mb-0">{{ $website->name }}</h1>
+            @if ($website->isDemo())
+                <span class="badge text-bg-warning demo-badge" title="Simulated data for demonstration. Not real website traffic.">SIMULATED DATA</span>
+            @else
+                <span class="badge text-bg-primary demo-badge">Google Search Console source</span>
+            @endif
+        </div>
+        <div class="text-secondary small text-break d-flex align-items-center gap-1">
+            {{ $website->url }}
+            <button type="button" class="btn btn-sm btn-link p-0 text-secondary" data-copy="{{ $website->url }}" title="Copy website address" aria-label="Copy website address"><i data-lucide="copy"></i></button>
+        </div>
     </div>
-    @if ($website->isDemo())
-        <span class="badge text-bg-warning fs-6">SIMULATED DATA</span>
-    @else
-        <span class="badge text-bg-primary fs-6">Google Search Console source</span>
-    @endif
+    <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false">
+            <i data-lucide="download"></i> Export CSV
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            @foreach (['daily' => 'Daily totals', 'queries' => 'Queries', 'pages' => 'Pages'] as $type => $text)
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => $type, 'website' => $website->id, 'range' => 'custom', 'from' => $from->toDateString(), 'to' => $to->toDateString()]) }}">{{ $text }}</a></li>
+            @endforeach
+        </ul>
+    </div>
 </div>
 
 @if ($errors->any())
     <div class="alert alert-danger">{{ $errors->first() }}</div>
 @endif
 
-<form method="GET" action="{{ route('analytics') }}" class="card panel mb-3">
+<form method="GET" action="{{ route('analytics') }}" class="card panel mb-3" id="filters">
     <div class="card-body row g-2 align-items-end">
         <div class="col-12 col-md-4">
             <label for="website" class="form-label small mb-1">Website</label>
@@ -29,24 +44,25 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-12 col-md-2">
-            <label for="range" class="form-label small mb-1">Date range</label>
-            <select id="range" name="range" class="form-select">
-                @foreach (['7' => 'Last 7 days', '28' => 'Last 28 days', '90' => 'Last 90 days', 'custom' => 'Custom'] as $value => $label)
-                    <option value="{{ $value }}" @selected((string) $value === $range)>{{ $label }}</option>
+        <div class="col-12 col-md-auto">
+            <span class="form-label small mb-1 d-block">Date range</span>
+            <div class="btn-group w-100" role="group" aria-label="Date range">
+                @foreach (['7' => '7 days', '28' => '28 days', '90' => '90 days', 'custom' => 'Custom'] as $value => $label)
+                    <input type="radio" class="btn-check" name="range" id="range-{{ $value }}" value="{{ $value }}" @checked((string) $value === $range)>
+                    <label class="btn btn-outline-primary btn-sm" for="range-{{ $value }}">{{ $label }}</label>
                 @endforeach
-            </select>
+            </div>
         </div>
         <div class="col-6 col-md-2">
             <label for="from" class="form-label small mb-1">From</label>
-            <input id="from" type="date" name="from" value="{{ $from->toDateString() }}" class="form-control">
+            <input id="from" type="date" name="from" value="{{ $from->toDateString() }}" class="form-control form-control-sm">
         </div>
         <div class="col-6 col-md-2">
             <label for="to" class="form-label small mb-1">To</label>
-            <input id="to" type="date" name="to" value="{{ $to->toDateString() }}" class="form-control">
+            <input id="to" type="date" name="to" value="{{ $to->toDateString() }}" class="form-control form-control-sm">
         </div>
-        <div class="col-12 col-md-2">
-            <button class="btn btn-primary w-100">Apply</button>
+        <div class="col-12 col-md-auto ms-md-auto">
+            <button class="btn btn-primary btn-sm w-100" id="apply">Apply</button>
         </div>
     </div>
 </form>
@@ -58,33 +74,32 @@
 </p>
 
 @if ($current['days'] === 0)
-    <div class="alert alert-info">
-        @if ($website->isDemo())
-            No simulated data exists for this period.
-        @else
-            No data. Nothing from Google Search Console has been imported for this period.
-        @endif
+    <div class="alert alert-info d-flex align-items-center gap-2">
+        <i data-lucide="info"></i>
+        <div>
+            @if ($website->isDemo())
+                No simulated data exists for this period.
+            @else
+                No data. Nothing from Google Search Console has been imported for this period.
+            @endif
+        </div>
     </div>
 @endif
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <span class="small text-secondary">Export CSV:</span>
-    @foreach (['daily' => 'Daily totals', 'queries' => 'Queries', 'pages' => 'Pages'] as $type => $text)
-        <a class="btn btn-sm btn-outline-secondary" href="{{ route('analytics.export', ['type' => $type, 'website' => $website->id, 'range' => 'custom', 'from' => $from->toDateString(), 'to' => $to->toDateString()]) }}">{{ $text }}</a>
-    @endforeach
-</div>
-
 <div class="row g-3 mb-3">
     @foreach ([
-        'clicks' => ['Total clicks', $current['clicks'] === null ? '—' : number_format($current['clicks']), '%'],
-        'impressions' => ['Total impressions', $current['impressions'] === null ? '—' : number_format($current['impressions']), '%'],
-        'ctr' => ['Average CTR', $current['ctr'] === null ? '—' : number_format($current['ctr'] * 100, 2).'%', ' pts'],
-        'position' => ['Average position', $current['position'] === null ? '—' : number_format($current['position'], 1), ''],
-    ] as $key => [$label, $value, $unit])
+        'clicks' => ['Total clicks', $current['clicks'] === null ? '—' : number_format($current['clicks']), '%', 'mouse-pointer-click'],
+        'impressions' => ['Total impressions', $current['impressions'] === null ? '—' : number_format($current['impressions']), '%', 'eye'],
+        'ctr' => ['Average CTR', $current['ctr'] === null ? '—' : number_format($current['ctr'] * 100, 2).'%', ' pts', 'percent'],
+        'position' => ['Average position', $current['position'] === null ? '—' : number_format($current['position'], 1), '', 'list-ordered'],
+    ] as $key => [$label, $value, $unit, $icon])
         <div class="col-6 col-lg-3">
             <div class="card panel h-100">
                 <div class="card-body">
-                    <div class="text-secondary small">{{ $label }}</div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="text-secondary small">{{ $label }}</div>
+                        <span class="kpi-icon"><i data-lucide="{{ $icon }}"></i></span>
+                    </div>
                     <div class="kpi">{{ $value }}</div>
                     @if ($changes[$key] === null)
                         <div class="small text-secondary">No comparison data</div>
@@ -98,6 +113,7 @@
                             {{ $rounded > 0 ? '▲' : ($rounded < 0 ? '▼' : '') }}
                             {{ number_format(abs($rounded), 2) }}{{ $unit }}
                             @if ($key === 'position' && $rounded != 0) ({{ $good ? 'better' : 'worse' }}) @endif
+                            <span class="text-secondary">vs previous</span>
                         </div>
                     @endif
                 </div>
@@ -108,7 +124,17 @@
 
 <div class="card panel mb-3">
     <div class="card-body">
-        <h2 class="h6 fw-semibold">Clicks and impressions</h2>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h2 class="h6 fw-semibold mb-0">Clicks and impressions</h2>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Chart series">
+                <input type="radio" class="btn-check" name="series" id="series-both" value="both" checked>
+                <label class="btn btn-outline-secondary" for="series-both">Both</label>
+                <input type="radio" class="btn-check" name="series" id="series-clicks" value="clicks">
+                <label class="btn btn-outline-secondary" for="series-clicks">Clicks</label>
+                <input type="radio" class="btn-check" name="series" id="series-impressions" value="impressions">
+                <label class="btn btn-outline-secondary" for="series-impressions">Impressions</label>
+            </div>
+        </div>
         <div class="chart-box"><canvas id="trend" role="img" aria-label="Daily clicks and impressions trend"></canvas></div>
     </div>
 </div>
@@ -117,12 +143,16 @@
 
 @include('analytics.ai')
 
-<div class="row g-3">
-    <div class="col-xl-6">
-        @include('analytics.table', ['title' => 'Top queries', 'heading' => 'Query', 'rows' => $queries])
+<ul class="nav nav-pills mb-3" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-queries" type="button" role="tab">Top queries</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-pages" type="button" role="tab">Top pages</button></li>
+</ul>
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-queries" role="tabpanel">
+        @include('analytics.table', ['id' => 'queries-table', 'title' => 'Top queries', 'heading' => 'Query', 'rows' => $queries])
     </div>
-    <div class="col-xl-6">
-        @include('analytics.table', ['title' => 'Top pages', 'heading' => 'Page', 'rows' => $pages])
+    <div class="tab-pane fade" id="tab-pages" role="tabpanel">
+        @include('analytics.table', ['id' => 'pages-table', 'title' => 'Top pages', 'heading' => 'Page', 'rows' => $pages])
     </div>
 </div>
 
@@ -134,20 +164,40 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-    const trend = @json($chart);
+    var trend = @json($chart);
+    var filters = document.getElementById('filters');
+    var customRange = document.getElementById('range-custom');
 
-    // Custom date badalte hi range "Custom" ho jaye
-    ['from', 'to'].forEach(id => document.getElementById(id).addEventListener('change', () => {
-        document.getElementById('range').value = 'custom';
-    }));
+    // Website ya 7/28/90 din chunte hi dashboard badal jaye
+    document.getElementById('website').addEventListener('change', function () { filters.submit(); });
+    filters.querySelectorAll('input[name="range"]').forEach(function (radio) {
+        radio.addEventListener('change', function () { if (radio.value !== 'custom') { filters.submit(); } });
+    });
+    ['from', 'to'].forEach(function (id) {
+        document.getElementById(id).addEventListener('change', function () { customRange.checked = true; });
+    });
+    filters.addEventListener('submit', function () {
+        var b = document.getElementById('apply');
+        b.disabled = true;
+        b.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+    });
 
-    new Chart(document.getElementById('trend'), {
+    // Chart
+    function colors() {
+        var style = getComputedStyle(document.documentElement);
+        var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        return { text: dark ? '#adb5bd' : '#6c757d', grid: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' };
+    }
+    var c = colors();
+    Chart.defaults.color = c.text;
+
+    var chart = new Chart(document.getElementById('trend'), {
         type: 'line',
         data: {
             labels: trend.labels,
             datasets: [
-                { label: 'Clicks', data: trend.clicks, borderColor: '#2563eb', backgroundColor: '#2563eb', yAxisID: 'y', tension: 0.3, pointRadius: 2 },
-                { label: 'Impressions', data: trend.impressions, borderColor: '#9333ea', backgroundColor: '#9333ea', borderDash: [6, 4], yAxisID: 'y1', tension: 0.3, pointRadius: 2 },
+                { label: 'Clicks', data: trend.clicks, borderColor: '#4f46e5', backgroundColor: '#4f46e5', yAxisID: 'y', tension: 0.3, pointRadius: 2 },
+                { label: 'Impressions', data: trend.impressions, borderColor: '#0ea5e9', backgroundColor: '#0ea5e9', borderDash: [6, 4], yAxisID: 'y1', tension: 0.3, pointRadius: 2 },
             ],
         },
         options: {
@@ -155,10 +205,68 @@
             interaction: { mode: 'index', intersect: false },
             scales: {
                 x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
-                y: { beginAtZero: true, title: { display: true, text: 'Clicks' } },
+                y: { beginAtZero: true, grid: { color: c.grid }, title: { display: true, text: 'Clicks' } },
                 y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Impressions' } },
             },
         },
+    });
+
+    document.addEventListener('themechange', function () {
+        var n = colors();
+        Chart.defaults.color = n.text;
+        chart.options.scales.y.grid.color = n.grid;
+        chart.options.scales.x.ticks.color = n.text;
+        chart.options.scales.y.ticks.color = n.text;
+        chart.options.scales.y1.ticks.color = n.text;
+        chart.options.scales.y.title.color = n.text;
+        chart.options.scales.y1.title.color = n.text;
+        chart.update();
+    });
+
+    document.querySelectorAll('input[name="series"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            chart.setDatasetVisibility(0, radio.value !== 'impressions');
+            chart.setDatasetVisibility(1, radio.value !== 'clicks');
+            chart.update();
+        });
+    });
+
+    // Tables: live filter aur sort
+    document.querySelectorAll('[data-table-filter]').forEach(function (input) {
+        var table = document.getElementById(input.dataset.tableFilter);
+        input.addEventListener('input', function () {
+            var q = input.value.trim().toLowerCase();
+            var shown = 0;
+            table.querySelectorAll('tbody tr:not(.js-nomatch):not(.js-empty)').forEach(function (row) {
+                var match = q === '' || row.cells[0].textContent.toLowerCase().indexOf(q) !== -1;
+                row.classList.toggle('d-none', !match);
+                if (match) { shown++; }
+            });
+            var none = table.querySelector('.js-nomatch');
+            if (none) { none.classList.toggle('d-none', shown > 0 || table.querySelector('.js-empty') !== null); }
+        });
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach(function (th) {
+        th.addEventListener('click', function () {
+            var table = th.closest('table');
+            var body = table.tBodies[0];
+            var index = th.cellIndex;
+            var number = th.dataset.sort === 'number';
+            var direction = th.dataset.dir === 'asc' ? 'desc' : 'asc';
+
+            table.querySelectorAll('th').forEach(function (other) { other.classList.remove('sorted'); delete other.dataset.dir; });
+            th.classList.add('sorted');
+            th.dataset.dir = direction;
+
+            var rows = Array.prototype.slice.call(body.querySelectorAll('tr:not(.js-nomatch):not(.js-empty)'));
+            rows.sort(function (a, b) {
+                var x = a.cells[index].dataset.value, y = b.cells[index].dataset.value;
+                var result = number ? parseFloat(x) - parseFloat(y) : x.localeCompare(y);
+                return direction === 'asc' ? result : -result;
+            });
+            rows.forEach(function (row) { body.insertBefore(row, body.querySelector('.js-nomatch')); });
+        });
     });
 </script>
 @endpush
