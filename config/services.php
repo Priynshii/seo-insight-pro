@@ -2,6 +2,13 @@
 
 return [
 
+    // Local AI (Ollama). Sirf isi computer ka address aur local model
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+        'model' => env('OLLAMA_MODEL', 'llama3.2:3b'),
+        'timeout' => env('OLLAMA_TIMEOUT', 150),
+    ],
+
     // Key file Git ke bahar rehti hai
     'search_console' => [
         'key_path' => env('GOOGLE_SERVICE_ACCOUNT_JSON', storage_path('app/private/google/service-account.json')),

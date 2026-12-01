@@ -115,6 +115,8 @@
 
 @include('analytics.insights')
 
+@include('analytics.ai')
+
 <div class="row g-3">
     <div class="col-xl-6">
         @include('analytics.table', ['title' => 'Top queries', 'heading' => 'Query', 'rows' => $queries])
