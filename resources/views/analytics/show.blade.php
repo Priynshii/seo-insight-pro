@@ -101,6 +101,9 @@
                         <span class="kpi-icon"><i data-lucide="{{ $icon }}"></i></span>
                     </div>
                     <div class="kpi">{{ $value }}</div>
+                    @if (in_array($key, ['clicks', 'impressions'], true) && $current['days'] > 0)
+                        <div class="spark-box"><canvas data-spark="{{ $key }}" aria-hidden="true"></canvas></div>
+                    @endif
                     @if ($changes[$key] === null)
                         <div class="small text-secondary">No comparison data</div>
                     @else
@@ -125,7 +128,10 @@
 <div class="card panel mb-3">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <h2 class="h6 fw-semibold mb-0">Clicks and impressions</h2>
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="h6 fw-semibold mb-0">Clicks and impressions</h2>
+                <button type="button" class="btn btn-sm btn-link text-secondary p-0" id="chart-png" title="Download chart as image" aria-label="Download chart as image"><i data-lucide="image-down"></i></button>
+            </div>
             <div class="btn-group btn-group-sm" role="group" aria-label="Chart series">
                 <input type="radio" class="btn-check" name="series" id="series-both" value="both" checked>
                 <label class="btn btn-outline-secondary" for="series-both">Both</label>
@@ -196,8 +202,8 @@
         data: {
             labels: trend.labels,
             datasets: [
-                { label: 'Clicks', data: trend.clicks, borderColor: '#4f46e5', backgroundColor: '#4f46e5', yAxisID: 'y', tension: 0.3, pointRadius: 2 },
-                { label: 'Impressions', data: trend.impressions, borderColor: '#0ea5e9', backgroundColor: '#0ea5e9', borderDash: [6, 4], yAxisID: 'y1', tension: 0.3, pointRadius: 2 },
+                { label: 'Clicks', data: trend.clicks, borderColor: '#0d9488', backgroundColor: '#0d9488', yAxisID: 'y', tension: 0.3, pointRadius: 2 },
+                { label: 'Impressions', data: trend.impressions, borderColor: '#6366f1', backgroundColor: '#6366f1', borderDash: [6, 4], yAxisID: 'y1', tension: 0.3, pointRadius: 2 },
             ],
         },
         options: {
@@ -229,6 +235,23 @@
             chart.setDatasetVisibility(1, radio.value !== 'clicks');
             chart.update();
         });
+    });
+
+    // Chhote trend graphs (KPI cards mein)
+    document.querySelectorAll('canvas[data-spark]').forEach(function (cv) {
+        var key = cv.dataset.spark;
+        new Chart(cv, {
+            type: 'line',
+            data: { labels: trend.labels, datasets: [{ data: trend[key], borderColor: key === 'clicks' ? '#0d9488' : '#6366f1', borderWidth: 2, pointRadius: 0, tension: 0.35 }] },
+            options: { maintainAspectRatio: false, animation: false, events: [], plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false, beginAtZero: true } } },
+        });
+    });
+
+    document.getElementById('chart-png').addEventListener('click', function () {
+        var a = document.createElement('a');
+        a.href = chart.toBase64Image();
+        a.download = 'trend-chart.png';
+        a.click();
     });
 
     // Tables: live filter aur sort
