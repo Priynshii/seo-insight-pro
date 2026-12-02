@@ -68,7 +68,7 @@ class AnalyticsTest extends TestCase
         $before = DB::table('daily_metrics')->count() + DB::table('query_metrics')->count() + DB::table('page_metrics')->count();
 
         $this->actingAs($client)->get('/analytics')->assertOk()
-            ->assertSee('SIMULATED DATA')->assertSee('seo analytics tool');
+            ->assertSee('SIMULATED DATA')->assertViewHas('queries', fn ($q) => $q->count() > 5);
 
         $after = DB::table('daily_metrics')->count() + DB::table('query_metrics')->count() + DB::table('page_metrics')->count();
         $this->assertSame($before, $after);
