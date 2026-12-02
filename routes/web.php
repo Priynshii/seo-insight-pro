@@ -14,6 +14,10 @@ Route::get('/', function (Request $request) {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
+
+    Route::get('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'show'])->name('register');
+    Route::post('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'store'])
+        ->middleware('throttle:5,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -24,6 +28,12 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/analytics/ai', \App\Http\Controllers\AiInsightController::class)
         ->middleware('throttle:6,1')->name('analytics.ai');
+
+    Route::get('/account', [\App\Http\Controllers\AccountController::class, 'show'])->name('account');
+    Route::put('/account/profile', [\App\Http\Controllers\AccountController::class, 'profile'])
+        ->middleware('throttle:20,1')->name('account.profile');
+    Route::put('/account/password', [\App\Http\Controllers\AccountController::class, 'password'])
+        ->middleware('throttle:10,1')->name('account.password');
 
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 

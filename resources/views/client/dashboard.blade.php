@@ -6,6 +6,7 @@
 <div class="mb-4">
     <h1 class="h4 mb-1">My websites</h1>
     <div class="text-secondary small">Choose a website to open its analytics.</div>
+    <div class="text-secondary small">Websites marked SIMULATED DATA use demo numbers. Real websites are connected to Google Search Console by an administrator.</div>
 </div>
 
 <div class="row g-3">

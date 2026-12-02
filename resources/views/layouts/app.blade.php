@@ -50,6 +50,7 @@
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><span class="dropdown-item-text small text-secondary">{{ ucfirst(auth()->user()->role) }} account</span></li>
+                                <li><a class="dropdown-item" href="{{ route('account') }}"><i data-lucide="settings"></i> Account settings</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}" id="logout-form">
@@ -91,7 +92,7 @@
                 </div>
                 <div class="p-2" id="cmd-list" style="max-height: 50vh; overflow-y: auto;">
                     @php
-                        $commands = [['Analytics dashboard', route('analytics'), 'bar-chart-3']];
+                        $commands = [['Analytics dashboard', route('analytics'), 'bar-chart-3'], ['Account settings', route('account'), 'settings']];
                         if (auth()->user()->isAdmin()) {
                             $commands = array_merge($commands, [
                                 ['Admin overview', route('admin.dashboard'), 'layout-dashboard'],

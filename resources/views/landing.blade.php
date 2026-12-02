@@ -17,6 +17,9 @@
                     <li><button class="dropdown-item" data-theme="system">System</button></li>
                 </ul>
             </div>
+            @if (config('services.registration.enabled'))
+                <a href="{{ route('register') }}" class="btn btn-sm btn-outline-light">Sign up</a>
+            @endif
             <a href="{{ route('login') }}" class="btn btn-sm btn-primary">Log in</a>
         </div>
     </div>
@@ -28,10 +31,21 @@
                 <h1 class="display-5 fw-bold text-white mb-3">Turn search data into clear SEO actions</h1>
                 <p class="lead mb-4">One workspace to track clicks, impressions, CTR and rankings for every client website, compare periods, export reports and get practical suggestions.</p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('login') }}" class="btn btn-primary btn-lg px-4">Log in</a>
-                    <a href="#features" class="btn btn-outline-light btn-lg px-4">See features</a>
+                    @if (config('services.registration.enabled'))
+                        <a href="{{ route('register') }}" class="btn btn-primary btn-lg px-4">Create account</a>
+                        <a href="{{ route('login') }}" class="btn btn-outline-light btn-lg px-4">Log in</a>
+                    @else
+                        <a href="{{ route('login') }}" class="btn btn-primary btn-lg px-4">Log in</a>
+                    @endif
+                    <a href="#features" class="btn btn-link text-white btn-lg px-3">See features</a>
                 </div>
-                <p class="small text-secondary mt-3 mb-0">Accounts are created by an administrator.</p>
+                <p class="small text-secondary mt-3 mb-0">
+                    @if (config('services.registration.enabled'))
+                        Create a free account to explore the dashboard with a sample website. Real websites are connected by an administrator.
+                    @else
+                        Accounts are created by an administrator.
+                    @endif
+                </p>
             </div>
             <div class="col-lg-6">
                 <div class="preview" aria-hidden="true">

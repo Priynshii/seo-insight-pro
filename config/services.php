@@ -2,6 +2,11 @@
 
 return [
 
+    // Public sign-up. REGISTRATION_ENABLED=false karne par band ho jata hai
+    'registration' => [
+        'enabled' => env('REGISTRATION_ENABLED', true),
+    ],
+
     // Local AI (Ollama). Sirf isi computer ka address aur local model
     'ollama' => [
         'url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),

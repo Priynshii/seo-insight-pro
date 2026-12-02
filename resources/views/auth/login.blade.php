@@ -62,7 +62,14 @@
                     </form>
                 </div>
             </div>
-            <p class="text-center small text-secondary mt-3 mb-0">Accounts are created by an administrator.</p>
+            <p class="text-center small text-secondary mt-3 mb-1">
+                @if (config('services.registration.enabled'))
+                    New here? <a href="{{ route('register') }}" class="link-light">Create an account</a>
+                @else
+                    Accounts are created by an administrator.
+                @endif
+            </p>
+            <p class="text-center small text-secondary mb-0">Forgot your password? Ask an administrator to reset it.</p>
         </div>
     </div>
 </div>
