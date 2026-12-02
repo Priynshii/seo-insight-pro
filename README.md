@@ -1,58 +1,136 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SEO Insight Pro
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A multi-client SEO analytics platform. Administrators manage clients and websites; each client sees only their own websites. Real data comes only from the Google Search Console API. Demo websites use clearly labelled simulated data.
 
-## About Laravel
+**Stack:** PHP 8.x, Laravel 13, PostgreSQL, Blade, Bootstrap 5, JavaScript, Chart.js, Google Search Console API, Git. No React and no Node backend.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Roles:** Admin and Client login, sign-up (creates client accounts only), account settings, login rate limiting.
+- **Authorization:** Laravel policies and server-side checks. A client can never open another client's website, export or AI request.
+- **Clients and websites:** admins create clients and add several websites per client. Each website has a fixed data source: `gsc` (real) or `demo` (simulated).
+- **Dashboard:** clicks, impressions, CTR, average position, trend chart, previous-period comparison, top queries and pages (live filter and sort), website selector, date presets and custom ranges, source badge, light/dark theme, Ctrl+K quick search, responsive layout.
+- **Google Search Console:** service-account connection (read-only scope), property verification test, initial import, daily scheduled sync, re-fetch of the latest 7 days, pagination, retries, upserts and sync logs.
+- **CSV export:** daily totals, queries and pages, with the data source in every row and protection against spreadsheet formula injection.
+- **Insights:** rule-based findings (click changes, low-CTR queries, queries ranking 8 to 20), plus optional AI-written suggestions from a local Ollama model.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Data integrity rules
 
-## Learning Laravel
+- Real data is stored only from the Search Console API. Missing data is shown as empty states or zero, never invented.
+- Demo data is produced in memory by `DemoDataProvider`, only for websites with `data_source = demo`. It is never written to the database.
+- Daily totals, query-level data and page-level data are separate tables and are never mixed.
+- Both providers implement one `DataProvider` interface, so insights always know whether data is real or simulated.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Database tables
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+`users`, `websites`, `google_connections`, `daily_metrics`, `query_metrics`, `page_metrics`, `sync_logs`.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Requirements
 
-## Agentic Development
+- PHP with `pdo_pgsql`, `openssl`, `mbstring` (developed on PHP 8.5; see `composer.json` for the minimum version)
+- Composer
+- PostgreSQL
+- Optional: [Ollama](https://ollama.com) with a local model (default `llama3.2:3b`) for AI suggestions
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Local setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <your-repository-url> seo-insight-pro
+cd seo-insight-pro
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Create two PostgreSQL databases (one for the app, one for tests), set `DB_*` in `.env`, then:
 
-## Contributing
+```bash
+php artisan migrate
+php artisan app:create-user --admin      # creates your administrator
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+For tests, use a separate database (the feature tests check that they run on this database) and migrate it first:
 
-## Code of Conduct
+```bash
+DB_DATABASE=seo_insight_pro_test php artisan migrate
+php artisan test
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Demo websites
 
-## Security Vulnerabilities
+Create a client account (Clients page or sign-up), then:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan app:create-demo-sites client@example.com
+```
 
-## License
+This adds four demo websites (shoe store, cafe, learning site, SEO tool). Only website records are created. No metrics are saved.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Connecting a real website to Google Search Console
+
+1. In Search Console, add and verify the website (URL-prefix property, for example `https://example.com/`).
+2. In Google Cloud, create a project, enable the **Google Search Console API**, create a **service account** and download a JSON key.
+3. Save the key at `storage/app/private/google/service-account.json` (ignored by Git) or point `GOOGLE_SERVICE_ACCOUNT_JSON` to it. Never commit this file.
+4. In Search Console, open Settings, Users and permissions, and add the service account email as a **Restricted** user.
+5. In the app: Websites, Add website (data source: Google Search Console), then the **Google** button. Save the property and press **Test connection**. A website is shown as connected only after this real test passes.
+6. Press **Sync now**.
+
+The service account only has read access. A domain property uses `sc-domain:example.com`. A URL-prefix property must match the website URL, including the trailing slash.
+
+## Sync (queue and scheduler)
+
+```bash
+php artisan queue:work       # processes sync jobs
+php artisan schedule:work    # runs the daily sync at 06:00 (Asia/Kolkata)
+php artisan app:sync-websites --days=7
+```
+
+Search Console usually has no data for a brand new website for several days. In that case the dashboard correctly shows "No data".
+
+## AI suggestions (optional)
+
+Set in `.env` if you want to change the defaults:
+
+```
+OLLAMA_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.2:3b
+```
+
+The app only accepts a local address and a local model. The AI receives topics and query names, never performance numbers. It writes suggestions only, and any answer with digits, links or performance claims is discarded. Performance figures and changes are always calculated by the application. If Ollama is not running, the dashboard and rule-based insights keep working.
+
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `DB_*` | PostgreSQL connection |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Path to the service account key (outside Git) |
+| `REGISTRATION_ENABLED` | `false` disables public sign-up |
+| `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT` | Local AI settings |
+| `APP_DEBUG` | Must be `false` for anything public |
+
+## Security notes
+
+- Google access is read-only (`webmasters.readonly`). Credentials are never shown in the UI or logged.
+- `role` is not mass-assignable. New sign-ups are always clients.
+- Throttling on login, sign-up, account changes, exports, Search Console tests and AI requests.
+- Do not use the same password across systems, and keep `APP_DEBUG=false` on any public address.
+
+## Known limitations
+
+- Google OAuth (per-client Google sign-in) is not implemented. Connections use a service account that you add to each property.
+- No email verification or password reset (no mail server is configured). An administrator resets passwords.
+- AI suggestions need Ollama on the same machine as the app.
+- The Search Console connection and sync are covered by automated tests with mocked Google responses. Live data depends on Google having data for the property.
+
+## Project layout
+
+```
+app/Services/Analytics   DataProvider, StoredDataProvider, DemoDataProvider, Summary, Csv
+app/Services/Google      Service account auth, Search Console client, property rules
+app/Services/Sync        Importer and dispatcher
+app/Services/Insights    Rule-based insights and the AI writer
+app/Http/Controllers     Auth, Admin, Analytics, Export, AI, Account
+resources/views          Blade views (layouts, analytics, admin, auth, account, landing)
+tests/Feature            Feature tests
+```
