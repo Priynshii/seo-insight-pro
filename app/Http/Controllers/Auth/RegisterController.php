@@ -7,8 +7,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -39,25 +37,12 @@ class RegisterController extends Controller
             'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
         ]);
 
-        // role request se kabhi nahi aata: naya account hamesha client hota hai
-        $user = DB::transaction(function () use ($data) {
-            $user = User::create(Arr::only($data, ['name', 'email', 'password']));
+        // role request se kabhi nahi aata (hamesha client). Naya account admin ke approval tak pending rehta hai.
+        $user = new User(Arr::only($data, ['name', 'email', 'password']));
+        $user->forceFill(['status' => User::STATUS_PENDING])->save();
 
-            // Khali dashboard na dikhe, isliye ek sample website (simulated data, label ke saath)
-            $user->websites()->create([
-                'name' => 'Sample Store',
-                'url' => 'https://sample-store.example/',
-                'data_source' => 'demo',
-            ]);
-
-            return $user;
-        });
-
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('client.dashboard')
-            ->with('success', 'Welcome! Your account is ready. A sample website with simulated data was added so you can explore.');
+        return redirect()->route('login')
+            ->with('success', 'Account created. An administrator must approve it before you can log in.');
     }
 
     private function ensureEnabled(): void

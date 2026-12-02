@@ -27,6 +27,9 @@
 
             <div class="card panel">
                 <div class="card-body p-4">
+                    @if (session('success'))
+                        <div class="alert alert-success small" role="status">{{ session('success') }}</div>
+                    @endif
                     <form method="POST" action="{{ route('login') }}" id="login-form" novalidate>
                         @csrf
 

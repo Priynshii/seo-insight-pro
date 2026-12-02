@@ -25,7 +25,7 @@
         <div class="w-100" style="max-width: 26rem">
             <div class="text-center mb-4">
                 <h1 class="h3 text-white mb-1">Create your account</h1>
-                <p class="text-secondary mb-0">Explore the dashboard with a sample website</p>
+                <p class="text-secondary mb-0">An administrator reviews every new account</p>
             </div>
 
             <div class="card panel">

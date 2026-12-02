@@ -23,7 +23,18 @@ class User extends Authenticatable
 
     public const ROLE_CLIENT = 'client';
 
-    protected $attributes = ['role' => self::ROLE_CLIENT];
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_ACTIVE = 'active';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    protected $attributes = ['role' => self::ROLE_CLIENT, 'status' => self::STATUS_ACTIVE];
+
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
 
     public function isAdmin(): bool
     {

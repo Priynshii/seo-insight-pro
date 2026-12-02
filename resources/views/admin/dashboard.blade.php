@@ -35,6 +35,8 @@
     @endforeach
 </div>
 
+@include('admin.partials.pending-signups')
+
 <form method="GET" action="{{ route('admin.dashboard') }}" class="card panel mb-3" role="search">
     <div class="card-body d-flex flex-wrap gap-2">
         <input type="search" name="q" value="{{ $search }}" maxlength="100" class="form-control flex-grow-1 w-auto"

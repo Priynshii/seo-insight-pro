@@ -20,7 +20,7 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/analytics', \App\Http\Controllers\AnalyticsController::class)->name('analytics');
 
     Route::get('/analytics/export', \App\Http\Controllers\ExportController::class)
@@ -53,6 +53,7 @@ Route::middleware('auth')->group(function () {
             'demoCount' => \App\Models\Website::where('data_source', 'demo')->count(),
             'verifiedCount' => \App\Models\GoogleConnection::where('connection_status', 'connected')->count(),
             'search' => $search,
+            'pendingUsers' => User::where('role', User::ROLE_CLIENT)->where('status', User::STATUS_PENDING)->oldest()->get(),
             'recentWebsites' => \App\Models\Website::with('user')
                 ->when($search !== '', fn ($query) => $query->where(fn ($group) => $group
                     ->where('name', 'ilike', $like)
@@ -65,12 +66,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/client/dashboard', function (Request $request) {
         // Sirf logged-in client ki websites
         return view('client.dashboard', [
-            'websites' => $request->user()->websites()->orderBy('name')->get(),
+            'websites' => $request->user()->websites()->withMax('dailyMetrics', 'metric_date')->with('googleConnection')->orderBy('name')->get(),
         ]);
     })->middleware('role:client')->name('client.dashboard');
 });
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'active', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('clients/{client}/approve', [\App\Http\Controllers\Admin\ApprovalController::class, 'approve'])
+        ->middleware('throttle:60,1')->name('clients.approve');
+    Route::post('clients/{client}/reject', [\App\Http\Controllers\Admin\ApprovalController::class, 'reject'])
+        ->middleware('throttle:60,1')->name('clients.reject');
     Route::resource('clients', ClientController::class)->except(['show', 'destroy']);
     Route::get('websites/{website}/google', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'show'])->name('google.show');
     Route::post('websites/{website}/google', [\App\Http\Controllers\Admin\GoogleConnectionController::class, 'save'])->name('google.save');

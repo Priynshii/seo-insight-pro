@@ -15,7 +15,7 @@ class ClientController extends Controller
     public function index(): View
     {
         return view('admin.clients.index', [
-            'clients' => User::where('role', User::ROLE_CLIENT)->withCount('websites')->orderBy('name')->paginate(15),
+            'clients' => User::where('role', User::ROLE_CLIENT)->withCount('websites')->orderByRaw("status = 'pending' desc")->orderBy('name')->paginate(15),
         ]);
     }
 

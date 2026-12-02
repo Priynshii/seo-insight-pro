@@ -25,6 +25,9 @@
                             <span class="badge text-bg-secondary demo-badge">Google Search Console source</span>
                         @endif
                     </div>
+                    @unless ($website->isDemo())
+                        @include('client.partials-connection', ['website' => $website])
+                    @endunless
                     <a class="btn btn-sm btn-primary mt-auto align-self-start d-inline-flex align-items-center gap-1" href="{{ route('analytics', ['website' => $website->id]) }}">
                         <i data-lucide="bar-chart-3"></i> View analytics
                     </a>

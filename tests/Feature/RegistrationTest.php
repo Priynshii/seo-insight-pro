@@ -25,17 +25,18 @@ class RegistrationTest extends TestCase
         return $extra + ['name' => 'New Person', 'email' => 'New.Person@Test.example', 'password' => 'StrongPass123', 'password_confirmation' => 'StrongPass123'];
     }
 
-    public function test_signup_creates_client_with_sample_website_and_logs_in(): void
+    public function test_signup_creates_pending_client_without_login(): void
     {
         $this->get('/register')->assertOk()->assertSee('Create your account');
 
-        $this->post('/register', $this->payload(['role' => 'admin']))->assertRedirect(route('client.dashboard'));
+        $this->post('/register', $this->payload(['role' => 'admin']))->assertRedirect(route('login'));
 
         $user = User::where('email', 'new.person@test.example')->firstOrFail();
         $this->assertSame('client', $user->role);
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
+        $this->assertSame('pending', $user->status);
         $this->assertTrue(Hash::check('StrongPass123', $user->password));
-        $this->assertSame(['demo'], $user->websites()->pluck('data_source')->all());
+        $this->assertSame(0, $user->websites()->count());
     }
 
     public function test_bad_input_is_rejected(): void

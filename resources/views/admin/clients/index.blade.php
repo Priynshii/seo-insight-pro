@@ -17,7 +17,7 @@
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" id="clients-table">
-            <thead><tr><th>Name</th><th>Email</th><th class="text-center">Websites</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Status</th><th class="text-center">Websites</th><th></th></tr></thead>
             <tbody>
                 @forelse ($clients as $client)
                     <tr data-search="{{ strtolower($client->name.' '.$client->email) }}">
@@ -28,15 +28,29 @@
                             </div>
                         </td>
                         <td class="text-break">{{ $client->email }}</td>
+                        <td>
+                            @if ($client->status === 'pending')
+                                <span class="badge text-bg-warning">Pending approval</span>
+                            @elseif ($client->status === 'rejected')
+                                <span class="badge text-bg-danger">Rejected</span>
+                            @else
+                                <span class="badge text-bg-success">Active</span>
+                            @endif
+                        </td>
                         <td class="text-center"><span class="badge rounded-pill text-bg-secondary">{{ $client->websites_count }}</span></td>
                         <td class="text-end">
-                            <a href="{{ route('admin.clients.edit', $client) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"><i data-lucide="pencil"></i> Edit</a>
+                            <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                @if ($client->status === 'pending')
+                                    @include('admin.partials.approval-buttons', ['person' => $client])
+                                @endif
+                                <a href="{{ route('admin.clients.edit', $client) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"><i data-lucide="pencil"></i> Edit</a>
+                            </div>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="text-center text-secondary py-5">No clients yet. Use "Add client" to create the first one.</td></tr>
+                    <tr><td colspan="5" class="text-center text-secondary py-5">No clients yet. Use "Add client" to create the first one.</td></tr>
                 @endforelse
-                <tr class="js-nomatch d-none"><td colspan="4" class="text-center text-secondary py-4">Nothing matches your filter.</td></tr>
+                <tr class="js-nomatch d-none"><td colspan="5" class="text-center text-secondary py-4">Nothing matches your filter.</td></tr>
             </tbody>
         </table>
     </div>

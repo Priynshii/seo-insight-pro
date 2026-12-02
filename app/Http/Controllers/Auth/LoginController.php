@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,6 +47,17 @@ class LoginController extends Controller
         }
 
         RateLimiter::clear($key);
+
+        $status = Auth::user()->status;
+        if ($status !== User::STATUS_ACTIVE) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => $status === User::STATUS_PENDING
+                    ? 'Your account is waiting for administrator approval. You can log in once it is approved.'
+                    : 'Your sign-up was not approved. Please contact the administrator.',
+            ]);
+        }
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
