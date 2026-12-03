@@ -7,6 +7,20 @@ PORT="${PORT:-10000}"
 sed -i "s/Listen 80/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
 
+# Render ki secret key file web server ke liye padhne layak banao (app folder mein copy)
+KEY_SRC="${GOOGLE_SERVICE_ACCOUNT_JSON:-/etc/secrets/service-account.json}"
+if [ -f "$KEY_SRC" ]; then
+  KEY_DST="/var/www/html/storage/app/private/google/service-account.json"
+  mkdir -p "$(dirname "$KEY_DST")"
+  cp "$KEY_SRC" "$KEY_DST"
+  chown www-data:www-data "$KEY_DST"
+  chmod 600 "$KEY_DST"
+  export GOOGLE_SERVICE_ACCOUNT_JSON="$KEY_DST"
+  echo "Search Console key file found and copied."
+else
+  echo "Search Console key file NOT found at $KEY_SRC"
+fi
+
 php artisan package:discover --ansi
 php artisan migrate --force
 chown -R www-data:www-data storage bootstrap/cache
