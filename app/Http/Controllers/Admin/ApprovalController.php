@@ -17,14 +17,6 @@ class ApprovalController extends Controller
             DB::transaction(function () use ($client) {
                 $client->forceFill(['status' => User::STATUS_ACTIVE])->save();
 
-                // Naye client ko khali dashboard na dikhe (simulated data, label ke saath)
-                if (! $client->websites()->exists()) {
-                    $client->websites()->create([
-                        'name' => 'Sample Store',
-                        'url' => 'https://sample-store.example/',
-                        'data_source' => 'demo',
-                    ]);
-                }
             });
         }
 

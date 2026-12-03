@@ -41,7 +41,7 @@
                 </div>
                 <p class="small text-secondary mt-3 mb-0">
                     @if (config('services.registration.enabled'))
-                        Create a free account. An administrator approves new accounts, then you can explore the dashboard with a sample website.
+                        Create a free account. An administrator approves new accounts and then connects your websites.
                     @else
                         Accounts are created by an administrator.
                     @endif

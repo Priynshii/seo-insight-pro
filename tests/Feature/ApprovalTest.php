@@ -54,7 +54,7 @@ class ApprovalTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_admin_approves_and_user_gets_sample_website(): void
+    public function test_admin_approves_signup_without_adding_websites(): void
     {
         $user = $this->pending();
 
@@ -64,11 +64,11 @@ class ApprovalTest extends TestCase
         $this->post(route('admin.clients.approve', $user))->assertRedirect();
 
         $this->assertSame(User::STATUS_ACTIVE, $user->fresh()->status);
-        $this->assertSame(['demo'], $user->websites()->pluck('data_source')->all());
+        // Approve karne se koi website apne aap nahi banti
+        $this->assertSame(0, $user->websites()->count());
 
-        // Dobara approve karne se doosri sample website nahi banti
         $this->post(route('admin.clients.approve', $user))->assertRedirect();
-        $this->assertSame(1, $user->websites()->count());
+        $this->assertSame(0, $user->websites()->count());
     }
 
     public function test_admin_rejects_pending_signup(): void
